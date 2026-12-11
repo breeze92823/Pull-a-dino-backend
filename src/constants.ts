@@ -69,3 +69,12 @@ export const ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 // The client's per-browser fallback id for players who are not signed in to Bloxity.
 // Guests are never persisted.
 export const GUEST_ID_PREFIX = "guest-";
+
+// Harpoons (harpoons.ts; client config.js HARPOONS, same order): tier 1 first, owned from the
+// start; the rest are bought one tier at a time, in this order. Keep in step with the client.
+export const HARPOON_IDS = [
+  "rusty", "wooden", "bone", "stone", "iron", "gold", "obsidian", "crystal", "amber", "lava",
+  "meteor", "thunder", "cosmic", "frost", "rainbow", "void", "sun", "dragon", "shark", "galaxy",
+  "angel", "omega", "aurora", "atlantis", "nebula", "royal", "samurai", "phoenix", "sovereign", "celestial",
+  "eclipse", "seraph", "rift", "genesis", "infinity", "worldroot", "thunderbolt", "hades",
+] as const;

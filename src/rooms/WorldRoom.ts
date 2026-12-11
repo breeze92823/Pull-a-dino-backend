@@ -7,6 +7,7 @@ import { accrue, rollWedge, spinStateFrom, type SpinState } from "../spin.js";
 import { claimDaily, dailyFields, dailyView, readDaily, rollDaily, type DailyState } from "../daily.js";
 import { applyAvatar, applyLoadout, applyPose } from "../presence.js";
 import { ranksOf, topBoards } from "../leaderboard.js";
+import { buyHarpoon, equipHarpoon, harpoonFields, harpoonStateFrom, harpoonView, type HarpoonState } from "../harpoons.js";
 
 function sanitizeName(raw: unknown): string {
   return typeof raw === "string" ? raw.slice(0, NAME_MAX) : "";
@@ -42,6 +43,9 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   // sessionId -> Daily Reward state (daily.ts), read with the save. Guests and serverless sessions
   // keep theirs here only (like the rest of their progress, it lasts the session).
   private dailies = new Map<string, DailyState>();
+  // sessionId -> harpoon ladder (harpoons.ts), read with the save. Guests / serverless sessions keep
+  // theirs here for the connection.
+  private harpoons = new Map<string, HarpoonState>();
 
   messages = {
     // Debounced push of the client's whole progress. Upserts, so a first save creates the document.
@@ -85,6 +89,10 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       }
       client.send("dailyResult", { ok: true, day, ...dailyView(s) });
     },
+    // Harpoons: buys the next tier / equips an owned one. Answers `harpoonResult`
+    // { ok, id, owned, equipped, reason?: "loading" | "unknown" | "order" | "owned" | "save" }.
+    buyHarpoon: (client: Client, msg: { id?: unknown }) => this.harpoonChange(client, msg?.id, buyHarpoon),
+    equipHarpoon: (client: Client, msg: { id?: unknown }) => this.harpoonChange(client, msg?.id, equipHarpoon),
     // The client's countdown reached the next UTC day: unlock it (server clock) and answer `daily`.
     dailyRefresh: (client: Client) => {
       const s = this.dailies.get(client.sessionId);
@@ -208,6 +216,38 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.loaded.delete(sessionId);
     this.dailies.delete(sessionId);
     this.spinStates.delete(sessionId);
+    this.harpoons.delete(sessionId);
+  }
+
+  private async harpoonChange(client: Client, id: unknown, apply: (s: HarpoonState, id: unknown) => string | null) {
+    const s = this.harpoons.get(client.sessionId);
+    if (!s || !this.loaded.has(client.sessionId)) return client.send("harpoonResult", { ok: false, id, reason: "loading" });
+    const before = { ...s };
+    const reason = apply(s, id);
+    if (reason) return client.send("harpoonResult", { ok: false, id, reason, ...harpoonView(s) });
+    if (!(await this.saveHarpoons(client.sessionId, s))) {
+      Object.assign(s, before); // not stored: not bought
+      return client.send("harpoonResult", { ok: false, id, reason: "save", ...harpoonView(s) });
+    }
+    if (this.harpoons.get(client.sessionId) === s) client.send("harpoonResult", { ok: true, id, ...harpoonView(s) });
+  }
+
+  // Stores a session's harpoon ladder. True when stored, or when there is nowhere to store it.
+  private async saveHarpoons(sessionId: string, s: HarpoonState): Promise<boolean> {
+    const userId = this.userIds.get(sessionId);
+    const players = getPlayers();
+    if (!userId || !players) return true;
+    try {
+      await players.updateOne(
+        { _id: userId },
+        { $set: { ...harpoonFields(s), updatedAt: new Date() }, $setOnInsert: { version: 1 } },
+        { upsert: true },
+      );
+      return true;
+    } catch (err) {
+      console.warn("[WorldRoom] saveHarpoons failed", err);
+      return false;
+    }
   }
 
   private spinView(s: SpinState, now: number) {
@@ -262,6 +302,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.identified.add(client.sessionId);
     this.loaded.delete(client.sessionId); // no writes until the new identity's save is read
     this.spinStates.delete(client.sessionId); // nor spins
+    this.harpoons.delete(client.sessionId); // nor harpoons
     p.signedIn = !!userId;
 
     if (userId) {
@@ -315,6 +356,9 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     if (!doc) client.send("noProgress", { serverTime: now });
     else client.send("progress", { ...(sanitizeProgress(doc) ?? {}), serverTime: now });
     client.send("spins", this.spinView(spin, now));
+    const ladder = harpoonStateFrom(doc);
+    this.harpoons.set(client.sessionId, ladder);
+    client.send("harpoons", harpoonView(ladder));
 
     // Daily Reward: today's day unlocks on join (server clock), then the client gets the calendar.
     const daily = readDaily(doc);

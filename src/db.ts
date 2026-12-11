@@ -39,6 +39,9 @@ export interface PlayerDoc {
   // Spin wheel (spin.ts): written only by the server's `spin` handler, never by saveProgress.
   spins?: number; // spins ready to use
   spinAt?: number; // epoch ms the next free spin arrives
+  // Harpoons (harpoons.ts): written only by the buyHarpoon / equipHarpoon handlers.
+  harpoons?: string[]; // owned harpoon ids, tiers 1..n of HARPOON_IDS in order
+  harpoon?: string; // the equipped one (owned)
   // Daily Reward (daily.ts): written by the server only, never by saveProgress.
   dailyDay?: number; // days unlocked this cycle
   dailyLast?: number; // UTC day index of the last unlock
