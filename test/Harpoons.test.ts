@@ -32,11 +32,11 @@ describe("harpoons", () => {
     assert.strictEqual(equipHarpoon(s, "bone"), "order");
     assert.strictEqual(s.equipped, "rusty");
     for (const id of HARPOON_IDS.slice(2)) assert.strictEqual(buyHarpoon(s, id), null);
-    assert.deepStrictEqual(s, { owned: HARPOON_IDS.length, equipped: "hades" });
+    assert.deepStrictEqual(s, { owned: HARPOON_IDS.length, equipped: "omniverse" });
   });
 
   it("loads, buys and equips over the room, saving only the ladder", async () => {
-    const fake = fakePlayers([{ _id: "h1", trophies: 7, harpoons: ["rusty", "wooden"], harpoon: "wooden", version: 1, updatedAt: new Date() }]);
+    const fake = fakePlayers([{ _id: "h1", money: 7, harpoons: ["rusty", "wooden"], harpoon: "wooden", version: 1, updatedAt: new Date() }]);
     __setPlayersForTest(fake);
     const room = await colyseus.createRoom<WorldState>("world", {});
     const c = await colyseus.connectTo(room, { userId: "h1" });
@@ -59,10 +59,10 @@ describe("harpoons", () => {
     const doc = fake.docs.get("h1");
     assert.deepStrictEqual(doc?.harpoons, ["rusty", "wooden", "bone"]);
     assert.strictEqual(doc?.harpoon, "rusty");
-    assert.strictEqual(doc?.trophies, 7, "the rest of the save is untouched");
+    assert.strictEqual(doc?.money, 7, "the rest of the save is untouched");
 
     // saveProgress can't hand itself harpoons.
-    c.send("saveProgress", { harpoons: HARPOON_IDS, harpoon: "hades" });
+    c.send("saveProgress", { harpoons: HARPOON_IDS, harpoon: "omniverse" });
     await sleep(150);
     assert.deepStrictEqual(fake.docs.get("h1")?.harpoons, ["rusty", "wooden", "bone"]);
   });

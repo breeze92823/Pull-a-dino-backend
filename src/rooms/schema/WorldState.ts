@@ -1,27 +1,30 @@
 import { schema, t, type SchemaType } from "@colyseus/schema";
 
-// The live roster: who is in the room. Durable progress lives in Mongo (src/db.ts).
-// To sync something new about a player, add a field here and accept it in a WorldRoom message.
+// The live roster: who is in the room and what the others draw of them (presence.ts). Durable
+// progress lives in Mongo (src/db.ts). To sync something new about a player, add a field here
+// and accept it in a WorldRoom message.
 export const PlayerState = schema(
   {
-    username: t.string().default(""), // client-reported Bloxity displayName/username, not validated
-    signedIn: t.boolean().default(false), // has a Bloxity id: only signed-in players are saved
-    pfp: t.string().default(""), // Bloxity profile picture URL ("" = none), for the others' racer heads
-    racing: t.boolean().default(false), // in a race right now (`race` message)
-    distance: t.float64().default(0), // this race's distance so far, studs
-    // Presence (presence.ts, `pose` / `loadout` / `setAvatar`): what the others draw in the world.
-    x: t.float64().default(0), // feet position in track coordinates (z minus the race scroll)
-    y: t.float64().default(0),
-    z: t.float64().default(0),
-    yaw: t.float32().default(0), // heading, rad (PI = facing the gate)
-    speed: t.float32().default(0), // m/s, for flames and dead reckoning
-    boat: t.string().default(""), // equipped catalog ids (client config.js), "" = none / default
-    engine: t.string().default(""),
-    trail: t.string().default(""),
-    partner: t.string().default(""),
-    pets: t.string().default(""), // equipped pets "kind:tier,kind:tier"
-    world: t.string().default(""), // the world the player is in (client WORLDS id), "" = the start world
-    avatar: t.string().default(""), // Bloxity look JSON { equipped, proportions, skin }, "" = default
+    username: t.string().default(""), // display name (the verified Boxity name when signed in)
+    signedIn: t.boolean().default(false), // has a verified Boxity account: only those are saved
+    uid: t.string().default(""), // Boxity account id ("" = guest): chat bubbles are keyed by it
+    pfp: t.string().default(""), // Bloxity profile picture URL ("" = none)
+    // Presence (pose / look / emote messages).
+    x: t.float32().default(0), // feet, m
+    y: t.float32().default(0),
+    z: t.float32().default(0),
+    yaw: t.float32().default(0), // facing, rad
+    speed: t.float32().default(0), // m/s, drives the walk cycle
+    grounded: t.boolean().default(true),
+    anim: t.string().default(""), // "" | aim | windup | throw | bench | carry
+    harpoon: t.string().default("rusty"), // held harpoon (the server's ladder)
+    look: t.string().default(""), // Bloxity look JSON (ids only), "" = default avatar
+    emote: t.string().default(""), // Boxity emote id playing ("" = none)
+    emoteSeq: t.number().default(0), // ticks on every emote, so a repeat still plays
+    // The player's own plot in the hub (0..PLOT_COUNT-1, -1 = none yet), given by the server, and
+    // the dinos set down on it: "dinoId:spot,dinoId:spot" (presence.ts applyPlotDinos).
+    plot: t.int8().default(-1),
+    plotDinos: t.string().default(""),
   },
   "PlayerState",
 );
