@@ -1,8 +1,8 @@
 import {
-  BENCH_LEVEL_MAX, BENCH_WEIGHTS, BOOST_SECONDS_MAX, BOOSTS_MAX, CASH_MAX, COUNT_MAX, DINOS_MAX, DISTANCE_MAX,
+  BENCH_LEVEL_MAX, BENCH_WEIGHTS, EGG_DELETE_MAX, EGG_ZONES_MAX, BOOST_SECONDS_MAX, BOOSTS_MAX, CASH_MAX, COUNT_MAX, DINOS_MAX, DISTANCE_MAX,
   FOUND_MAX, ID_PATTERN, LABEL_MAX, MULT_MAX, ODDS_MAX, OWNED_MAX, PLAY_SECONDS_MAX, POWER_MAX, SLOTS_MAX, TUTORIAL_MAX,
 } from "./constants.js";
-import type { PlayerDoc, SavedBench, SavedBoost, SavedDino, SavedSettings, SavedStats } from "./db.js";
+import type { PlayerDoc, SavedBench, SavedEggs, SavedBoost, SavedDino, SavedSettings, SavedStats } from "./db.js";
 
 export function finite(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
@@ -93,6 +93,35 @@ function sanitizeStats(raw: Record<string, unknown>): SavedStats {
   };
 }
 
+function sanitizeEggs(raw: Record<string, unknown>): SavedEggs {
+  const zones: Record<string, number> = {};
+  if (isObject(raw.zones)) {
+    let n = 0;
+    for (const [id, c] of Object.entries(raw.zones)) {
+      if (n >= EGG_ZONES_MAX) break;
+      if (isId(id) && finite(c) && c >= 1) {
+        zones[id] = clampInt(c, COUNT_MAX);
+        n++;
+      }
+    }
+  }
+  const del = Array.isArray(raw.del) ? [...new Set(raw.del.filter((r): r is number => Number.isInteger(r) && (r as number) >= 0 && (r as number) <= EGG_DELETE_MAX))] : [];
+  const triple = raw.triple === true;
+  const auto = raw.auto === true;
+  return {
+    hatched: int(raw.hatched, COUNT_MAX),
+    zones,
+    lucky: int(raw.lucky, COUNT_MAX),
+    triple,
+    octo: triple && raw.octo === true,
+    fast: raw.fast === true,
+    auto,
+    fastOn: raw.fastOn !== false,
+    autoOn: auto && raw.autoOn === true,
+    del,
+  };
+}
+
 function sanitizeSettings(raw: Record<string, unknown>): SavedSettings {
   const out: SavedSettings = { music: finite(raw.music) ? clampNum(raw.music, 1) : 0.7, sfx: finite(raw.sfx) ? clampNum(raw.sfx, 1) : 0.9 };
   if (isId(raw.graphics)) out.graphics = raw.graphics;
@@ -141,6 +170,7 @@ export function sanitizeProgress(raw: unknown): Partial<PlayerDoc> | null {
   if (isObject(raw.bench)) out.bench = sanitizeBench(raw.bench);
   if (isObject(raw.stats)) out.stats = sanitizeStats(raw.stats);
   if (isObject(raw.settings)) out.settings = sanitizeSettings(raw.settings);
+  if (isObject(raw.eggs)) out.eggs = sanitizeEggs(raw.eggs);
   return out;
 }
 

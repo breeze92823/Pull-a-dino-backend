@@ -49,6 +49,18 @@ describe("sanitizeProgress", () => {
     assert.strictEqual(sanitizeProgress({ dinos: many })!.dinos!.length, DINOS_MAX);
   });
 
+  it("bounds the egg progress, perks and auto-delete", () => {
+    const out = sanitizeProgress({
+      eggs: { hatched: 12.6, zones: { mud: 9, swamp: -2, "bad id!": 4 }, lucky: -1, triple: false, octo: true, fast: "yes", auto: false, autoOn: true, fastOn: false, del: [0, 1, 1, 7, -1, 2.5] },
+    })!;
+    assert.deepStrictEqual(out.eggs, { hatched: 12, zones: { mud: 9 }, lucky: 0, triple: false, octo: false, fast: false, auto: false, fastOn: false, autoOn: false, del: [0, 1] });
+    assert.strictEqual(sanitizeProgress({ eggs: [1] })!.eggs, undefined);
+    const owned = sanitizeProgress({ eggs: { triple: true, octo: true, auto: true, autoOn: true } })!.eggs!;
+    assert.strictEqual(owned.octo, true);
+    assert.strictEqual(owned.autoOn, true);
+    assert.strictEqual(owned.fastOn, true);
+  });
+
   it("bounds the Index, boosts, bench, stats and settings", () => {
     const out = sanitizeProgress({
       found: { "mud-runner": 2.9, "bad id": 1, honker: 0, rex: "x" },

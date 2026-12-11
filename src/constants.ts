@@ -49,6 +49,8 @@ export const BOOST_SECONDS_MAX = 86_400 * 30;
 // weights (BENCH.weights), tutorial steps.
 export const DINOS_MAX = 3000;
 export const FOUND_MAX = 512;
+export const EGG_ZONES_MAX = 64; // eggs.zones entries (the client has 30 zones)
+export const EGG_DELETE_MAX = 5; // = client config.js EGG_DELETE_MAX (auto-delete up to mythic)
 export const OWNED_MAX = 64;
 export const BOOSTS_MAX = 32;
 export const LABEL_MAX = 48;

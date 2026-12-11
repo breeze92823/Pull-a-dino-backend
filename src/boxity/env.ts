@@ -11,7 +11,7 @@ export const boxityEnv = () => ({
   portalUrl: trim(process.env.BLOXITY_PORTAL_URL || "https://bloxity.io"),
   staticUrl: trim(process.env.BLOXITY_STATIC_URL || "https://static.bloxity.io"),
   gameId: process.env.BLOXITY_GAME_ID || "",
-  gameSlug: process.env.BLOXITY_GAME_SLUG || process.env.BLOXITY_GAME_ID || "dino-harpoon",
+  gameSlug: process.env.BLOXITY_GAME_SLUG || process.env.BLOXITY_GAME_ID || "pull-a-dino",
   reportToken: process.env.BLOXITY_REPORT_TOKEN || "",
 });
 

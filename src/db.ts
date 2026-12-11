@@ -35,6 +35,7 @@ export interface PlayerDoc {
   tutorial?: number; // tutorial step (5+ = done)
   stats?: SavedStats;
   settings?: SavedSettings;
+  eggs?: SavedEggs; // egg progress, hatch perks and switches
   // Leaderboard fields (leaderboard.ts), derived from the save by the server and only ever raised ($max).
   best?: number; // furthest throw, m
   bestOdds?: number; // rarest pull, 1 in N
@@ -79,6 +80,18 @@ export interface SavedStats {
   bestOdds: number;
   earned: number;
   perfect: number;
+}
+export interface SavedEggs {
+  hatched: number; // eggs hatched, all time
+  zones: Record<string, number>; // eggs hatched per zone id (unlocks the Golden / Rainbow eggs)
+  lucky: number; // eggs toward the next lucky hatch
+  triple: boolean; // hatch perks bought with cash
+  octo: boolean;
+  fast: boolean;
+  auto: boolean;
+  fastOn: boolean; // their switches
+  autoOn: boolean;
+  del: number[]; // RARITIES indices auto-sold on hatch (0..EGG_DELETE_MAX)
 }
 export interface SavedSettings {
   music: number; // 0..1
